@@ -211,11 +211,11 @@ const Home = () => {
           isLoaded ? "opacity-100" : "opacity-0"
         }`}
       >
-        <div className="container mx-auto px-[5%] sm:px-6 lg:px-[0%] min-h-screen">
+        <div className="px-[5%] sm:px-[5%] lg:px-[10%] min-h-screen">
           <div className="flex flex-col lg:flex-row items-center justify-center h-screen md:justify-between gap-0 sm:gap-12 lg:gap-20">
             {/* Left Column */}
             <div
-              className="h-auto py-10 flex items-center justify-center px-4 sm:px-6 md:px-8 lg:px-10 w-full max-w-4xl mx-auto"
+              className="h-auto py-10 flex items-center justify-center w-full max-w-4xl mx-auto"
               data-aos="fade-right"
               data-aos-delay="200"
             >

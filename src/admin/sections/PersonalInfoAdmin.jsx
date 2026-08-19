@@ -29,6 +29,7 @@ const defaultInfo = {
 function ImageUploader({ label, currentUrl, storagePath, onUploaded }) {
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [saved, setSaved] = useState(false);
 
   const handleFile = async (e) => {
     const file = e.target.files[0];
@@ -37,7 +38,9 @@ function ImageUploader({ label, currentUrl, storagePath, onUploaded }) {
     try {
       const path = buildStoragePath(storagePath, file.name);
       const url = await uploadFile(file, path, setProgress);
-      onUploaded(url);
+      await onUploaded(url);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
     } catch (err) {
       alert('Upload failed: ' + err.message);
     } finally {
@@ -54,7 +57,7 @@ function ImageUploader({ label, currentUrl, storagePath, onUploaded }) {
       )}
       <label className="flex items-center gap-2 cursor-pointer w-fit px-4 py-2 rounded-lg bg-white/5 border border-white/10 text-gray-300 hover:bg-white/10 transition text-sm">
         {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-        {uploading ? `${progress}%` : 'Upload Image'}
+        {uploading ? `${progress}%` : saved ? '✓ Saved!' : 'Upload Image'}
         <input type="file" accept="image/*" className="hidden" onChange={handleFile} disabled={uploading} />
       </label>
     </div>
@@ -182,8 +185,26 @@ export default function PersonalInfoAdmin() {
       {/* Profile Images */}
       <Section title="Profile Images">
         <div className="grid grid-cols-2 gap-6">
-          <ImageUploader label="Profile Image (default)" currentUrl={info.profileImage} storagePath="personal" onUploaded={(url) => updateField('profileImage', url)} />
-          <ImageUploader label="Hover Image" currentUrl={info.hoverImage} storagePath="personal" onUploaded={(url) => updateField('hoverImage', url)} />
+          <ImageUploader
+            label="Profile Image (default)"
+            currentUrl={info.profileImage}
+            storagePath="personal"
+            onUploaded={async (url) => {
+              const updated = { ...info, profileImage: url };
+              setInfo(updated);
+              await setPersonalInfo(updated);
+            }}
+          />
+          <ImageUploader
+            label="Hover Image"
+            currentUrl={info.hoverImage}
+            storagePath="personal"
+            onUploaded={async (url) => {
+              const updated = { ...info, hoverImage: url };
+              setInfo(updated);
+              await setPersonalInfo(updated);
+            }}
+          />
         </div>
       </Section>
 

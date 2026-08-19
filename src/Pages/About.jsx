@@ -57,10 +57,8 @@ const ProfileImage = memo(({ profileImage = '/profile.png', hoverImage = '/11.jp
               alt="Profile"
               className="w-full h-full object-cover"
               loading="lazy"
-              onError={(e) => {
-                console.error('Failed to load profile image:', e.target.src);
-                e.target.style.display = 'none';
-              }}
+              onLoad={(e) => { e.target.style.display = 'block'; }}
+              onError={(e) => { e.target.style.display = 'none'; }}
             />
           </div>
 
@@ -71,10 +69,8 @@ const ProfileImage = memo(({ profileImage = '/profile.png', hoverImage = '/11.jp
               alt="Profile Hover"
               className="w-full h-full object-cover"
               loading="lazy"
-              onError={(e) => {
-                console.error('Failed to load hover image:', e.target.src);
-                e.target.style.display = 'none';
-              }}
+              onLoad={(e) => { e.target.style.display = 'block'; }}
+              onError={(e) => { e.target.style.display = 'none'; }}
             />
           </div>
 
