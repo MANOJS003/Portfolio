@@ -10,9 +10,10 @@ import {
 } from "lucide-react";
 import AOS from "aos";
 import "aos/dist/aos.css";
+import { usePersonalInfo } from "../hooks/usePortfolioData";
 
 // Memoized Components
-const StatusBadge = memo(() => (
+const StatusBadge = memo(({ text = 'Ready to Innovate' }) => (
   <div
     className="inline-block animate-float lg:mx-0"
     data-aos="zoom-in"
@@ -23,27 +24,27 @@ const StatusBadge = memo(() => (
       <div className="relative px-3 sm:px-4 py-2 rounded-full bg-black/40 backdrop-blur-xl border border-white/10">
         <span className="bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-transparent bg-clip-text sm:text-sm text-[0.7rem] font-medium flex items-center">
           <Sparkles className="sm:w-4 sm:h-4 w-3 h-3 mr-2 text-blue-400" />
-          Ready to Innovate
+          {text}
         </span>
       </div>
     </div>
   </div>
 ));
 
-const MainTitle = memo(() => (
+const MainTitle = memo(({ line1 = 'Full Stack', line2 = 'Developer' }) => (
   <div className="space-y-2" data-aos="fade-up" data-aos-delay="600">
     <h1 className="text-5xl sm:text-6xl md:text-6xl lg:text-6xl xl:text-7xl font-bold tracking-tight">
       <span className="relative inline-block">
         <span className="absolute -inset-2 bg-gradient-to-r from-[#6366f1] to-[#a855f7] blur-2xl opacity-20"></span>
         <span className="relative bg-gradient-to-r from-white via-blue-100 to-purple-200 bg-clip-text text-transparent">
-          Full Stack
+          {line1}
         </span>
       </span>
       <br />
       <span className="relative inline-block mt-2">
         <span className="absolute -inset-2 bg-gradient-to-r from-[#6366f1] to-[#a855f7] blur-2xl opacity-20"></span>
         <span className="relative bg-gradient-to-r from-[#6366f1] to-[#a855f7] bg-clip-text text-transparent">
-          Developer
+          {line2}
         </span>
       </span>
     </h1>
@@ -94,16 +95,39 @@ const SocialLink = memo(({ icon: Icon, link }) => (
 const TYPING_SPEED = 100;
 const ERASING_SPEED = 50;
 const PAUSE_DURATION = 2000;
-const WORDS = ["Electronic & Communication Student", "Tech Enthusiast"];
-const TECH_STACK = ["Python", "Java", "HTML", "CSS", "Bootstrap", "JavaScript", "MySQL","Nginx"];
-const SOCIAL_LINKS = [
-  { icon: Github, link: "https://github.com/MANOJS003" },
-  { icon: Linkedin, link: "https://www.linkedin.com/in/manoj-s-84a48525a/" },
-  { icon: Instagram, link: "https://www.instagram.com/manoj_shenbagaraj/" },
-  { icon: Code2, link: "https://leetcode.com/manojshenbagaraj/" },
+
+// Fallback defaults
+const DEFAULT_WORDS = ["Electronic & Communication Student", "Tech Enthusiast"];
+const DEFAULT_TECH_STACK = ["Python", "Java", "HTML", "CSS", "Bootstrap", "JavaScript", "MySQL","Nginx"];
+const DEFAULT_SOCIAL_LINKS = [
+  { icon: Github,    link: 'https://github.com/MANOJS003' },
+  { icon: Linkedin,  link: 'https://www.linkedin.com/in/manoj-s-84a48525a/' },
+  { icon: Instagram, link: 'https://www.instagram.com/manoj_shenbagaraj/' },
+  { icon: Code2,     link: 'https://leetcode.com/manojshenbagaraj/' },
 ];
 
 const Home = () => {
+  const { data: personalInfo } = usePersonalInfo();
+
+  // Build dynamic values with fallbacks
+  const WORDS       = personalInfo?.typingWords?.length ? personalInfo.typingWords : DEFAULT_WORDS;
+  const TECH_STACK  = personalInfo?.techStack?.length   ? personalInfo.techStack   : DEFAULT_TECH_STACK;
+  const SOCIAL_LINKS = personalInfo?.socialLinks
+    ? [
+        personalInfo.socialLinks.github    && { icon: Github,    link: personalInfo.socialLinks.github },
+        personalInfo.socialLinks.linkedin  && { icon: Linkedin,  link: personalInfo.socialLinks.linkedin },
+        personalInfo.socialLinks.instagram && { icon: Instagram, link: personalInfo.socialLinks.instagram },
+        personalInfo.socialLinks.leetcode  && { icon: Code2,     link: personalInfo.socialLinks.leetcode },
+        personalInfo.socialLinks.email     && { icon: Mail,      link: `mailto:${personalInfo.socialLinks.email}` },
+      ].filter(Boolean)
+    : DEFAULT_SOCIAL_LINKS;
+
+  const titleLine1    = personalInfo?.titleLine1   || 'Full Stack';
+  const titleLine2    = personalInfo?.titleLine2   || 'Developer';
+  const statusBadge    = personalInfo?.statusBadge || 'Ready to Innovate';
+  const subtitleText   = personalInfo?.subtitle  || 'Junior Developer skilled in programming, debugging, and building efficient solutions.';
+  const splineUrl      = personalInfo?.splineUrl || 'https://prod.spline.design/3EznCcHebyMht9A1/scene.splinecode';
+
   const [text, setText] = useState("");
   const [isTyping, setIsTyping] = useState(true);
   const [wordIndex, setWordIndex] = useState(0);
@@ -196,8 +220,8 @@ const Home = () => {
               data-aos-delay="200"
             >
               <div className="space-y-4 sm:space-y-6 ">
-                <StatusBadge />
-                <MainTitle />
+                <StatusBadge text={statusBadge} />
+                <MainTitle line1={titleLine1} line2={titleLine2} />
 
                 {/* Typing Effect */}
                 <div
@@ -220,7 +244,7 @@ const Home = () => {
                   data-aos="fade-up"
                   data-aos-delay="1000"
                 >
-                  Junior Developer skilled in programming, debugging, and building efficient solutions.
+                  {subtitleText}
                 </p>
 
                 {/* Tech Stack */}
@@ -283,7 +307,7 @@ const Home = () => {
                   style={{ transform: 'translateX(-29%)' }}
                 >
                   <spline-viewer
-                    url="https://prod.spline.design/3EznCcHebyMht9A1/scene.splinecode"
+                    url={splineUrl}
                     style={{ width: '150%' }}
                     onError={(e) => {
                       if (e instanceof Error) {

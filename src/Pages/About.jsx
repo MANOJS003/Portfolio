@@ -10,9 +10,7 @@ import {
 } from "lucide-react";
 import AOS from "aos";
 import "aos/dist/aos.css";
-import certificatesData from "../data/certificates.json";
-import projects from "../data/projects.json";
-import experiencesData from "../data/experiences.json";
+import { useProjects, useCertificates, useExperiences, usePersonalInfo } from "../hooks/usePortfolioData";
 
 // Memoized Components
 const Header = memo(() => (
@@ -38,7 +36,7 @@ const Header = memo(() => (
   </div>
 ));
 
-const ProfileImage = memo(() => (
+const ProfileImage = memo(({ profileImage = '/profile.png', hoverImage = '/11.jpg' }) => (
   <div className="flex justify-end items-center sm:p-12 sm:py-0 sm:pb-0 p-0 py-2 pb-2">
     <div className="relative group" data-aos="fade-up" data-aos-duration="1000">
       {/* Gradient backgrounds */}
@@ -55,7 +53,7 @@ const ProfileImage = memo(() => (
           {/* First Image (Visible by default) */}
           <div className="relative w-full h-full transition-all duration-1000 ease-in-out group-hover:opacity-0">
             <img
-              src="/profile.png"
+              src={profileImage}
               alt="Profile"
               className="w-full h-full object-cover"
               loading="lazy"
@@ -69,7 +67,7 @@ const ProfileImage = memo(() => (
           {/* Second Image (Shown on hover) */}
           <div className="absolute inset-0 opacity-0 transition-all duration-1000 ease-in-out group-hover:opacity-100">
             <img
-              src="/11.jpg"
+              src={hoverImage}
               alt="Profile Hover"
               className="w-full h-full object-cover"
               loading="lazy"
@@ -149,14 +147,20 @@ const StatCard = memo(
 );
 
 const AboutPage = () => {
+  // Firestore data hooks
+  const { data: personalInfo }    = usePersonalInfo();
+  const { data: projectsList }   = useProjects();
+  const { data: certsList }      = useCertificates();
+  const { data: experiencesList } = useExperiences();
+
   // Memoized calculations
   const { totalProjects, totalCertificates, totalExperienceCompact, totalExperienceLabel } = useMemo(() => {
-    const storedProjects = projects.projects;
-    const certificatesCount = certificatesData.certificates.length
+    const storedProjects = projectsList || [];
+    const certificatesCount = (certsList || []).length;
 
     // Sum all experience durations (handle Present/empty exitDate)
     const now = new Date();
-    const totalMs = (experiencesData || []).reduce((acc, exp) => {
+    const totalMs = (experiencesList || []).reduce((acc, exp) => {
       if (!exp.joiningDate) return acc;
       const start = new Date(exp.joiningDate);
       const end = (!exp.exitDate || (typeof exp.exitDate === 'string' && exp.exitDate.toLowerCase() === 'present'))
@@ -186,7 +190,7 @@ const AboutPage = () => {
       totalExperienceCompact: compact,
       totalExperienceLabel: label,
     };
-  }, []);
+  }, [projectsList, certsList, experiencesList]);
 
   // Optimized AOS initialization
   useEffect(() => {
@@ -284,7 +288,7 @@ const AboutPage = () => {
                 data-aos="fade-right"
                 data-aos-duration="1300"
               >
-                Manoj 
+                {personalInfo?.name || 'Manoj'}
               </span>
             </h2>
 
@@ -293,13 +297,12 @@ const AboutPage = () => {
               data-aos="fade-right"
               data-aos-duration="1500"
             >
-I’m an enthusiastic ECE student passionate about technology, coding, and problem-solving. I enjoy working with various programming languages, and I’ve developed a strong interest in Data Structures and Algorithms. I actively sharpen my skills on platforms like LeetCode, driven by my love for continuous learning and innovation. I also love exploring real-world problems and building practical solutions that can create a meaningful impact.
-
+              {personalInfo?.aboutBio || "I'm an enthusiastic ECE student passionate about technology, coding, and problem-solving."}
             </p>
 
             <div className="flex flex-col lg:flex-row items-center lg:items-start gap-4 lg:gap-4 lg:px-0 w-full">
             <a
-                href="manoj_shenbagaraj_resume.pdf" 
+                href={personalInfo?.resumeUrl || 'manoj_shenbagaraj_resume.pdf'}
                 download
                 className="w-full lg:w-auto"
               >
@@ -324,7 +327,7 @@ I’m an enthusiastic ECE student passionate about technology, coding, and probl
             </div>
           </div>
 
-          <ProfileImage />
+          <ProfileImage profileImage={personalInfo?.profileImage} hoverImage={personalInfo?.hoverImage} />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-16">

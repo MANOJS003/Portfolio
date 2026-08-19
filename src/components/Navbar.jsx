@@ -1,12 +1,15 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Menu, X } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
+import { usePersonalInfo } from "../hooks/usePortfolioData";
 
 const Navbar = ({ scrollToSection }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
     const [activeSection, setActiveSection] = useState('home');
     const location = useLocation();
+    const { data: personalInfo } = usePersonalInfo();
+    const navbarName = personalInfo?.navbarName || 'Manoj S';
     
     // Update active section based on scroll position
     useEffect(() => {
@@ -85,7 +88,7 @@ const Navbar = ({ scrollToSection }) => {
                             to="/"
                             className="text-xl font-bold bg-gradient-to-r from-[#a855f7] to-[#6366f1] bg-clip-text text-transparent"
                         >
-                            Manoj S
+                            {navbarName}
                         </Link>
                     </div>
 

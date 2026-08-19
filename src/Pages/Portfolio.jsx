@@ -12,11 +12,8 @@ import AOS from "aos";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import "aos/dist/aos.css";
 import Certificate from "../components/Certificate";
-import experiences from "../data/experiences.json";
+import { useExperiences, useSkills, useCertificates, useProjects } from "../hooks/usePortfolioData";
 import { Code, Award, Boxes, Briefcase } from "lucide-react";
-import skills from "../data/skills.json";
-import certificatesData from "../data/certificates.json";
-import projectsData from "../data/projects.json";
 
 // Separate ShowMore/ShowLess button component
 const ToggleButton = ({ onClick, isShowingMore }) => (
@@ -102,16 +99,26 @@ function a11yProps(index) {
   };
 }
 
-// Tech stacks now sourced from JSON for easy updates
-const techStacks = skills;
-
-// Experiences are now sourced from src/data/experiences.json so multiple pages can reuse
+// Experiences and skills are now loaded from Firestore
 
 export default function FullWidthTabs() {
   const theme = useTheme();
   const [value, setValue] = useState(0);
   const [projects, setProjects] = useState([]);
   const isMdUp = useMediaQuery(theme.breakpoints.up('md'));
+
+  // Firestore data hooks
+  const { data: skillsData }   = useSkills();
+  const { data: experiencesData } = useExperiences();
+  const { data: certsData }    = useCertificates();
+  const { data: projectsData } = useProjects();
+
+  // Build techStacks from firestore skills
+  const techStacks = skillsData || [];
+  // Build certificatesData-compatible object
+  const certificatesData = { certificates: certsData || [] };
+  // Build experiences array
+  const experiences = experiencesData || [];
   // Map query tab names to indices
   const tabIndexByName = {
     projects: 0,
@@ -171,14 +178,12 @@ export default function FullWidthTabs() {
   };
   
   const projectsWithIds = useMemo(() => {
-    if (projectsData && projectsData.projects) {
-      return projectsData.projects.map((proj, idx) => ({
-        ...proj,
-        id: proj.id || `project-${idx}` // Ensure every project has an ID
-      }));
-    }
-    return [];
-  }, []);
+    const list = Array.isArray(projectsData) ? projectsData : (projectsData?.projects || []);
+    return list.map((proj, idx) => ({
+      ...proj,
+      id: proj.id || `project-${idx}`
+    }));
+  }, [projectsData]);
 
   useEffect(() => {
     setProjects(projectsWithIds);

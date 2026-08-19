@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import projectsData from "../data/projects.json";
+import { useProjects } from "../hooks/usePortfolioData";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft, ExternalLink, Github, Code2, Star,
@@ -112,14 +112,21 @@ const handleGithubClick = (githubLink) => {
 const ProjectDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { data: allProjects } = useProjects();
   const [project, setProject] = useState(null);
   const [isImageLoaded, setIsImageLoaded] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    // Access the projects array from the imported data
-    const projectsList = projectsData.projects || [];
-    const selectedProject = projectsList.find((p) => String(p.id) === id);
+  }, []);
+
+  useEffect(() => {
+    const projectsList = Array.isArray(allProjects) ? allProjects : (allProjects?.projects || []);
+
+    // Wait until Firestore has loaded data before acting
+    if (projectsList.length === 0) return;
+
+    const selectedProject = projectsList.find((p) => String(p.id) === String(id));
     
     if (selectedProject) {
       const enhancedProject = {
@@ -129,17 +136,15 @@ const ProjectDetails = () => {
         Github: selectedProject.Link || 'Private',
         LiveDemo: selectedProject.LiveDemo || 'Private'
       };
-      console.log('Found project:', enhancedProject);
       setProject(enhancedProject);
     } else {
       console.log('Project not found for ID:', id);
-      // If project not found, navigate back after a short delay
       const timer = setTimeout(() => {
-        navigate('/portfolio');
+        navigate(-1);
       }, 1500);
       return () => clearTimeout(timer);
     }
-  }, [id]);
+  }, [id, allProjects]);
 
   if (!project) {
     return (
@@ -202,17 +207,18 @@ const ProjectDetails = () => {
               <ProjectStats project={project} />
 
               <div className="flex flex-wrap gap-3 md:gap-4">
-                {/* Action buttons */}
-                {/* <a
-                  href={project.Link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group relative inline-flex items-center space-x-1.5 md:space-x-2 px-4 md:px-8 py-2.5 md:py-4 bg-gradient-to-r from-blue-600/10 to-purple-600/10 hover:from-blue-600/20 hover:to-purple-600/20 text-blue-300 rounded-xl transition-all duration-300 border border-blue-500/20 hover:border-blue-500/40 backdrop-blur-xl overflow-hidden text-sm md:text-base"
-                >
-                  <div className="absolute inset-0 translate-y-[100%] bg-gradient-to-r from-blue-600/10 to-purple-600/10 transition-transform duration-300 group-hover:translate-y-[0%]" />
-                  <ExternalLink className="relative w-4 h-4 md:w-5 md:h-5 group-hover:rotate-12 transition-transform" />
-                  <span className="relative font-medium">Live Demo</span>
-                </a> */}
+                {project.LiveDemo && project.LiveDemo !== 'Private' && (
+                  <a
+                    href={project.LiveDemo}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group relative inline-flex items-center space-x-1.5 md:space-x-2 px-4 md:px-8 py-2.5 md:py-4 bg-gradient-to-r from-blue-600/10 to-purple-600/10 hover:from-blue-600/20 hover:to-purple-600/20 text-blue-300 rounded-xl transition-all duration-300 border border-blue-500/20 hover:border-blue-500/40 backdrop-blur-xl overflow-hidden text-sm md:text-base"
+                  >
+                    <div className="absolute inset-0 translate-y-[100%] bg-gradient-to-r from-blue-600/10 to-purple-600/10 transition-transform duration-300 group-hover:translate-y-[0%]" />
+                    <ExternalLink className="relative w-4 h-4 md:w-5 md:h-5 group-hover:rotate-12 transition-transform" />
+                    <span className="relative font-medium">Live Demo</span>
+                  </a>
+                )}
 
                 <a
                   href={project.Github}
@@ -225,14 +231,6 @@ const ProjectDetails = () => {
                   <Github className="relative w-4 h-4 md:w-5 md:h-5 group-hover:rotate-12 transition-transform" />
                   <span className="relative font-medium">Github</span>
                 </a>
-
-                {/* <button
-                  onClick={() => handleLiveDemoClick(project.LiveDemo)}
-                  className="flex items-center gap-2 px-4 py-2 bg-blue-500/20 rounded-xl hover:bg-blue-500/30 transition-colors border border-blue-500/30 hover:border-blue-500/50 text-blue-400 hover:text-blue-300"
-                >
-                  <ExternalLink className="w-5 h-5" />
-                  <span>Live Demo</span>
-                </button> */}
               </div>
 
               <div className="space-y-4 md:space-y-6">

@@ -10,8 +10,7 @@ import AOS from "aos";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import "aos/dist/aos.css";
 import { Trophy, Award, Target } from "lucide-react";
-import codingChallengesData from "../data/coding-challenges.json";
-import achievementBadgesData from "../data/achievement-badges.json";
+import { useAchievements, useCodingChallenges } from "../hooks/usePortfolioData";
 
 
 
@@ -50,6 +49,12 @@ export default function Achievement() {
   const theme = useTheme();
   const [value, setValue] = useState(0);
   const isMdUp = useMediaQuery(theme.breakpoints.up('md'));
+
+  const { data: codingList }     = useCodingChallenges();
+  const { data: achievementList } = useAchievements();
+
+  const codingChallengesData = { codingChallenges: codingList || [] };
+  const achievementBadgesData = { achievementBadges: achievementList || [] };
 
   useEffect(() => {
     AOS.init({

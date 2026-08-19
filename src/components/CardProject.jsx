@@ -59,7 +59,7 @@ const CardProject = ({ Img, Title, Description, Link: ProjectLink, id, isFifthPr
                 <span className="text-gray-500 text-sm">Details Not Available</span>
               )}
               
-              {isFifthProject && LiveDemo && (
+              {LiveDemo && LiveDemo !== 'Private' && (
                 <a
                   href={LiveDemo}
                   target="_blank"
