@@ -1,7 +1,30 @@
 import React, { useState, useEffect } from 'react';
 import { getPersonalInfo, setPersonalInfo } from '../../utils/firestoreService';
 import { uploadFile, buildStoragePath } from '../../utils/storageService';
-import { Plus, Trash2, Save, Upload, Loader2, FileText } from 'lucide-react';
+import { Plus, Trash2, Save, Upload, Loader2, FileText, GripHorizontal } from 'lucide-react';
+import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { SortableContext, horizontalListSortingStrategy, arrayMove, useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+
+function SortableBadge({ id, value, onChange, onRemove }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    zIndex: isDragging ? 50 : 'auto',
+  };
+  return (
+    <div ref={setNodeRef} style={style} className="flex items-center gap-1 bg-white/5 border border-white/10 rounded-full pl-2 pr-1 py-1">
+      <span {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing text-gray-600 hover:text-gray-400 touch-none">
+        <GripHorizontal className="w-3 h-3" />
+      </span>
+      <input value={value} onChange={(e) => onChange(e.target.value)}
+        className="bg-transparent text-white text-sm w-24 focus:outline-none" />
+      <button onClick={onRemove} className="text-red-400 hover:text-red-300 p-1"><Trash2 className="w-3 h-3" /></button>
+    </div>
+  );
+}
 
 const defaultInfo = {
   name: 'Manoj',
@@ -153,7 +176,7 @@ export default function PersonalInfoAdmin() {
       <Section title="Basic Info">
         <Field label="Your Full Name" value={info.name} onChange={(v) => updateField('name', v)} />
         <Field label="Navbar Name (shown in top-left logo)" value={info.navbarName || ''} onChange={(v) => updateField('navbarName', v)} />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="Hero Title — Line 1 (e.g. Full Stack)" value={info.titleLine1 || ''} onChange={(v) => updateField('titleLine1', v)} />
           <Field label="Hero Title — Line 2 (e.g. Developer)" value={info.titleLine2 || ''} onChange={(v) => updateField('titleLine2', v)} />
         </div>
@@ -184,7 +207,7 @@ export default function PersonalInfoAdmin() {
 
       {/* Profile Images */}
       <Section title="Profile Images">
-        <div className="grid grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
           <ImageUploader
             label="Profile Image (default)"
             currentUrl={info.profileImage}
@@ -221,33 +244,58 @@ export default function PersonalInfoAdmin() {
       </Section>
 
       {/* Tech Stack */}
-      <Section title="Tech Stack Badges (Home)">
-        <div className="flex flex-wrap gap-2">
-          {(info.techStack || []).map((t, i) => (
-            <div key={i} className="flex items-center gap-1 bg-white/5 border border-white/10 rounded-full pl-3 pr-1 py-1">
-              <input value={t} onChange={(e) => updateArray('techStack', i, e.target.value)}
-                className="bg-transparent text-white text-sm w-24 focus:outline-none" />
-              <button onClick={() => removeArrayItem('techStack', i)} className="text-red-400 hover:text-red-300 p-1"><Trash2 className="w-3 h-3" /></button>
-            </div>
-          ))}
-          <button onClick={() => addArrayItem('techStack')} className="flex items-center gap-1 px-3 py-1 rounded-full border border-dashed border-white/20 text-sm text-gray-400 hover:text-white hover:border-white/40">
-            <Plus className="w-3 h-3" />Add
-          </button>
-        </div>
+      <Section title="Tech Stack Badges (Home) — drag to reorder">
+        <TechStackDnd techStack={info.techStack || []} onChange={(arr) => updateField('techStack', arr)} />
       </Section>
 
       {/* Social Links */}
       <Section title="Social Links">
         {Object.entries(info.socialLinks || {}).map(([key, val]) => (
-          <div key={key} className="flex items-center gap-3">
-            <span className="w-20 text-sm text-gray-500 capitalize">{key}</span>
+          <div key={key} className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
+            <span className="w-full sm:w-24 text-xs sm:text-sm text-gray-500 capitalize font-medium">{key}</span>
             <input value={val} onChange={(e) => updateSocial(key, e.target.value)}
               placeholder={`https://`}
-              className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-[#6366f1] transition" />
+              className="flex-1 min-w-0 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-[#6366f1] transition" />
           </div>
         ))}
       </Section>
     </div>
+  );
+}
+
+function TechStackDnd({ techStack, onChange }) {
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
+  );
+  const handleDragEnd = ({ active, over }) => {
+    if (!over || active.id === over.id) return;
+    const oldIndex = techStack.map((_, i) => String(i)).indexOf(active.id);
+    const newIndex = techStack.map((_, i) => String(i)).indexOf(over.id);
+    onChange(arrayMove(techStack, oldIndex, newIndex));
+  };
+  return (
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <SortableContext items={techStack.map((_, i) => String(i))} strategy={horizontalListSortingStrategy}>
+        <div className="flex flex-wrap gap-2">
+          {techStack.map((t, i) => (
+            <SortableBadge
+              key={i}
+              id={String(i)}
+              value={t}
+              onChange={(val) => { const arr = [...techStack]; arr[i] = val; onChange(arr); }}
+              onRemove={() => onChange(techStack.filter((_, j) => j !== i))}
+            />
+          ))}
+          <button
+            onClick={() => onChange([...techStack, ''])}
+            className="flex items-center gap-1 px-3 py-1 rounded-full border border-dashed border-white/20 text-sm text-gray-400 hover:text-white hover:border-white/40"
+          >
+            <Plus className="w-3 h-3" />Add
+          </button>
+        </div>
+      </SortableContext>
+    </DndContext>
   );
 }
 

@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { getExperiences, setExperiences } from '../../utils/firestoreService';
 import { uploadFile, buildStoragePath, deleteFileByUrl } from '../../utils/storageService';
-import { Plus, Trash2, Save, Upload, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, Trash2, Save, Upload, Loader2, ChevronDown, ChevronUp, X, Briefcase } from 'lucide-react';
 import Swal from 'sweetalert2';
-import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable';
 import SortableItem from '../components/SortableItem';
 
@@ -14,6 +14,90 @@ const emptyExp = () => ({
   joiningDate: '',
   exitDate: '',
   years: '',
+});
+
+function AddExpModal({ onClose, onAdd }) {
+  const [form, setForm] = useState(emptyExp());
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const companyRef = useRef(null);
+  useEffect(() => { companyRef.current?.focus(); }, []);
+
+  const set = (field, value) => setForm((p) => ({ ...p, [field]: value }));
+
+  const handleUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const url = await uploadFile(file, buildStoragePath('company', file.name));
+      set('icon', url);
+    } catch (err) { alert('Upload failed: ' + err.message); }
+    finally { setUploading(false); }
+  };
+
+  const handleSave = async () => {
+    if (!form.company.trim()) { companyRef.current?.focus(); return; }
+    setSaving(true);
+    await onAdd(form);
+    setSaving(false);
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={onClose}>
+      <div className="w-full max-w-lg bg-[#0f0f1a] border border-white/10 rounded-2xl shadow-2xl flex flex-col max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-white/10 flex-shrink-0">
+          <div className="flex items-center gap-2">
+            <div className="p-2 rounded-lg bg-gradient-to-r from-[#6366f1] to-[#a855f7]"><Briefcase className="w-4 h-4 text-white" /></div>
+            <h3 className="text-white font-bold text-lg">Add Experience</h3>
+          </div>
+          <button onClick={onClose} className="p-1.5 text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition"><X className="w-5 h-5" /></button>
+        </div>
+        <div className="overflow-y-auto p-6 space-y-4 flex-1">
+          {/* Logo */}
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">Company Logo</label>
+            <div className="flex flex-wrap items-center gap-3">
+              {form.icon && <img src={form.icon} alt="" className="w-12 h-12 object-contain rounded border border-white/10" />}
+              <div className="flex flex-col gap-1.5 flex-1 min-w-0">
+                <label className="flex items-center gap-1.5 cursor-pointer px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-gray-300 hover:bg-white/10 w-fit">
+                  {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}Upload Logo
+                  <input type="file" accept="image/*" className="hidden" onChange={handleUpload} disabled={uploading} />
+                </label>
+                <input value={form.icon} onChange={(e) => set('icon', e.target.value)} placeholder="Or paste image URL"
+                  className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-white text-xs focus:outline-none focus:border-[#6366f1] transition" />
+              </div>
+            </div>
+          </div>
+          <EField label="Company Name" value={form.company} onChange={(v) => set('company', v)} ref={companyRef} required />
+          <EField label="Role / Position" value={form.role} onChange={(v) => set('role', v)} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <EField label="Joining Date (YYYY-MM-DD)" value={form.joiningDate} onChange={(v) => set('joiningDate', v)} />
+            <EField label='Exit Date (or "Present")' value={form.exitDate} onChange={(v) => set('exitDate', v)} />
+          </div>
+          <EField label="Duration (e.g. 1 year 3 months)" value={form.years} onChange={(v) => set('years', v)} />
+        </div>
+        <div className="flex gap-3 px-6 py-4 border-t border-white/10 flex-shrink-0">
+          <button onClick={onClose} className="flex-1 px-4 py-2.5 rounded-lg bg-white/5 border border-white/10 text-sm text-gray-300 hover:bg-white/10 transition">Cancel</button>
+          <button onClick={handleSave} disabled={saving || !form.company.trim()}
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-white text-sm font-medium hover:opacity-90 transition disabled:opacity-50">
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}Add Experience
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const EField = React.forwardRef(function EField({ label, value, onChange, required }, ref) {
+  return (
+    <div>
+      <label className="block text-xs text-gray-500 mb-1">{label}{required && <span className="text-red-400 ml-1">*</span>}</label>
+      <input ref={ref} value={value} onChange={(e) => onChange(e.target.value)}
+        className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-[#6366f1] transition" />
+    </div>
+  );
 });
 
 function ExpCard({ exp, idx, onChange, onDelete, onAutoSave }) {
@@ -56,20 +140,20 @@ function ExpCard({ exp, idx, onChange, onDelete, onAutoSave }) {
           {/* Company Icon */}
           <div>
             <label className="block text-xs text-gray-500 mb-1">Company Logo</label>
-            <div className="flex items-center gap-3">
-              {exp.icon && <img src={exp.icon} alt="" className="w-10 h-10 object-contain rounded border border-white/10" onError={(e) => e.target.style.display = 'none'} />}
-              <label className="flex items-center gap-1.5 cursor-pointer px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-gray-300 hover:bg-white/10">
+            <div className="flex flex-wrap items-center gap-3">
+              {exp.icon && <img src={exp.icon} alt="" className="w-10 h-10 object-contain rounded border border-white/10 flex-shrink-0" onError={(e) => e.target.style.display = 'none'} />}
+              <label className="flex items-center gap-1.5 cursor-pointer px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-gray-300 hover:bg-white/10 flex-shrink-0">
                 {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}Upload
                 <input type="file" accept="image/*" className="hidden" onChange={handleIconUpload} disabled={uploading} />
               </label>
               <input value={exp.icon} onChange={(e) => set('icon', e.target.value)} placeholder="Or paste image URL"
-                className="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-white text-xs focus:outline-none focus:border-[#6366f1] transition" />
+                className="flex-1 min-w-0 bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-white text-xs focus:outline-none focus:border-[#6366f1] transition" />
             </div>
           </div>
 
           <Field label="Company Name" value={exp.company} onChange={(v) => set('company', v)} />
           <Field label="Role / Position" value={exp.role} onChange={(v) => set('role', v)} />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="Joining Date (YYYY-MM-DD)" value={exp.joiningDate} onChange={(v) => set('joiningDate', v)} />
             <Field label='Exit Date (YYYY-MM-DD or "Present")' value={exp.exitDate} onChange={(v) => set('exitDate', v)} />
           </div>
@@ -85,6 +169,7 @@ export default function ExperiencesAdmin() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [showModal, setShowModal] = useState(false);
 
   useEffect(() => {
     getExperiences().then((list) => { setExps(list); setLoading(false); });
@@ -100,9 +185,10 @@ export default function ExperiencesAdmin() {
     finally { setSaving(false); }
   };
 
-  const sensors = useSensors(useSensor(PointerSensor, {
-    activationConstraint: { distance: 8 },
-  }));
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
+  );
 
   const handleDragEnd = ({ active, over }) => {
     if (!over || active.id === over.id) return;
@@ -115,16 +201,24 @@ export default function ExperiencesAdmin() {
     });
   };
 
+  const addExp = async (exp) => {
+    const updated = [...exps, exp];
+    setExps(updated);
+    await setExperiences(updated).catch((err) => alert('Auto-save failed: ' + err.message));
+  };
+
   if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="w-8 h-8 animate-spin text-[#6366f1]" /></div>;
 
   return (
-    <div className="space-y-6 max-w-2xl">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-white">Experiences</h2>
-        <div className="flex gap-2">
-          <button onClick={() => setExps((p) => [...p, emptyExp()])} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-gray-300 hover:bg-white/10">
-            <Plus className="w-4 h-4" />Add
-          </button>
+    <>
+      {showModal && <AddExpModal onClose={() => setShowModal(false)} onAdd={addExp} />}
+      <div className="space-y-6 max-w-2xl">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-bold text-white">Experiences</h2>
+          <div className="flex gap-2">
+            <button onClick={() => setShowModal(true)} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-gray-300 hover:bg-white/10">
+              <Plus className="w-4 h-4" />Add
+            </button>
           <button onClick={save} disabled={saving} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-white text-sm font-medium hover:opacity-90 disabled:opacity-50">
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             {saved ? 'Saved!' : 'Save All'}
@@ -173,6 +267,7 @@ export default function ExperiencesAdmin() {
         </SortableContext>
       </DndContext>
     </div>
+    </>
   );
 }
 

@@ -58,8 +58,8 @@ export default function AdminApp() {
             ? (
               <div className="min-h-screen bg-[#030014] text-white">
                 <AdminLayout section={section} setSection={setSection} />
-                <main className="lg:ml-64 pt-14 lg:pt-0">
-                  <div className="p-6 lg:p-8 max-w-5xl">
+                <main className="lg:ml-64 pt-14 lg:pt-0 min-w-0">
+                  <div className="p-4 sm:p-6 lg:p-8 max-w-5xl overflow-x-hidden">
                     {SECTION_MAP[section] ?? <div className="text-gray-400">Section not found.</div>}
                   </div>
                 </main>
