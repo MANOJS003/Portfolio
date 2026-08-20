@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { getProjects, setProjects } from '../../utils/firestoreService';
 import { uploadFile, buildStoragePath, deleteFileByUrl } from '../../utils/storageService';
-import { Plus, Trash2, Save, Upload, Loader2, ChevronDown, ChevronUp, X, FolderGit2 } from 'lucide-react';
+import { Plus, Trash2, Save, Upload, Loader2, ChevronDown, ChevronUp, X, FolderGit2, Pencil } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable';
@@ -162,70 +162,90 @@ function TagInput({ label, items, onChange }) {
   );
 }
 
-function ProjectCard({ project, idx, onChange, onDelete, onAutoSave }) {
-  const [open, setOpen] = useState(false);
+function EditProjectModal({ project, onClose, onSave }) {
+  const [form, setForm] = useState({ ...project });
   const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  const set = (field, value) => onChange({ ...project, [field]: value });
+  const set = (field, value) => setForm((p) => ({ ...p, [field]: value }));
 
   const handleImageUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
     setUploading(true);
     try {
-      const oldUrl = project.Img;
       const url = await uploadFile(file, buildStoragePath('projects', file.name));
-      if (oldUrl) deleteFileByUrl(oldUrl).catch(() => {});
-      const updated = { ...project, Img: url };
-      onChange(updated);
-      onAutoSave(updated);
+      set('Img', url);
     } catch (err) { alert('Upload failed: ' + err.message); }
     finally { setUploading(false); }
   };
 
+  const handleSave = async () => {
+    if (!form.Title.trim()) return;
+    setSaving(true);
+    await onSave(form);
+    setSaving(false);
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={onClose}>
+      <div className="w-full max-w-lg bg-[#0f0f1a] border border-white/10 rounded-2xl shadow-2xl flex flex-col max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-white/10 flex-shrink-0">
+          <div className="flex items-center gap-2">
+            <div className="p-2 rounded-lg bg-gradient-to-r from-[#6366f1] to-[#a855f7]"><Pencil className="w-4 h-4 text-white" /></div>
+            <h3 className="text-white font-bold text-lg">Edit Project</h3>
+          </div>
+          <button onClick={onClose} className="p-1.5 text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition"><X className="w-5 h-5" /></button>
+        </div>
+        <div className="overflow-y-auto p-6 space-y-4 flex-1">
+          <MField label="Title" value={form.Title} onChange={(v) => set('Title', v)} required />
+          <MField label="Description" value={form.Description} onChange={(v) => set('Description', v)} textarea />
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">Project Image</label>
+            <div className="flex flex-wrap items-center gap-3">
+              {form.Img && <img src={form.Img} alt="" className="w-16 h-12 object-cover rounded-lg border border-white/10" />}
+              <div className="flex flex-col gap-1.5 flex-1 min-w-0">
+                <label className="flex items-center gap-1.5 cursor-pointer px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-gray-300 hover:bg-white/10 w-fit">
+                  {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}Upload Image
+                  <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} disabled={uploading} />
+                </label>
+                <input value={form.Img} onChange={(e) => set('Img', e.target.value)} placeholder="Or paste image URL"
+                  className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-white text-xs focus:outline-none focus:border-[#6366f1] transition" />
+              </div>
+            </div>
+          </div>
+          <MField label="GitHub Link" value={form.Link} onChange={(v) => set('Link', v)} />
+          <MField label="Live Demo URL (optional)" value={form.LiveDemo || ''} onChange={(v) => set('LiveDemo', v)} />
+          <TagInput label="Tech Stack" items={form.TechStack || []} onChange={(v) => set('TechStack', v)} />
+          <TagInput label="Features" items={form.Features || []} onChange={(v) => set('Features', v)} />
+        </div>
+        <div className="flex gap-3 px-6 py-4 border-t border-white/10 flex-shrink-0">
+          <button onClick={onClose} className="flex-1 px-4 py-2.5 rounded-lg bg-white/5 border border-white/10 text-sm text-gray-300 hover:bg-white/10 transition">Cancel</button>
+          <button onClick={handleSave} disabled={saving || !form.Title.trim()}
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-gradient-to-r from-[#6366f1] to-[#a855f7] text-white text-sm font-medium hover:opacity-90 transition disabled:opacity-50">
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}Save Changes
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProjectCard({ project, idx, onEdit, onDelete }) {
   return (
     <div className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
-      <div className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-white/5" onClick={() => setOpen((o) => !o)}>
+      <div className="flex items-center gap-3 px-4 py-3">
         {project.Img && <img src={project.Img} alt={project.Title} className="w-10 h-10 object-cover rounded-lg flex-shrink-0" onError={(e) => e.target.style.display = 'none'} />}
         <div className="flex-1 min-w-0">
           <p className="text-white text-sm font-medium truncate">{project.Title || `Project ${idx + 1}`}</p>
           <p className="text-gray-500 text-xs truncate">{project.Description}</p>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={(e) => { e.stopPropagation(); onDelete(); }} className="p-1.5 text-red-400 hover:text-red-300"><Trash2 className="w-4 h-4" /></button>
-          {open ? <ChevronUp className="w-4 h-4 text-gray-400" /> : <ChevronDown className="w-4 h-4 text-gray-400" />}
+          <button onClick={onEdit} className="p-1.5 text-blue-400 hover:text-blue-300 hover:bg-white/10 rounded-lg transition"><Pencil className="w-4 h-4" /></button>
+          <button onClick={onDelete} className="p-1.5 text-red-400 hover:text-red-300 hover:bg-white/10 rounded-lg transition"><Trash2 className="w-4 h-4" /></button>
         </div>
       </div>
-
-      {open && (
-        <div className="px-4 pb-4 space-y-3 border-t border-white/10 pt-4">
-          <Field label="Title" value={project.Title} onChange={(v) => set('Title', v)} />
-          <Field label="Description" value={project.Description} onChange={(v) => set('Description', v)} textarea />
-
-          {/* Image */}
-          <div>
-            <label className="block text-xs text-gray-500 mb-1">Project Image</label>
-            <div className="flex flex-wrap items-center gap-3">
-              {project.Img && <img src={project.Img} alt="" className="w-16 h-12 object-cover rounded-lg border border-white/10" onError={(e) => e.target.style.display = 'none'} />}
-              <div className="flex flex-col gap-1.5 flex-1 min-w-0">
-                <label className="flex items-center gap-1.5 cursor-pointer px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-gray-300 hover:bg-white/10 w-fit">
-                  {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
-                  Upload Image
-                  <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} disabled={uploading} />
-                </label>
-                <input value={project.Img} onChange={(e) => set('Img', e.target.value)} placeholder="Or paste image URL"
-                  className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-white text-xs focus:outline-none focus:border-[#6366f1] transition" />
-              </div>
-            </div>
-          </div>
-
-          <Field label="GitHub Link" value={project.Link} onChange={(v) => set('Link', v)} />
-          <Field label="Live Demo URL (optional)" value={project.LiveDemo || ''} onChange={(v) => set('LiveDemo', v)} />
-
-          <TagInput label="Tech Stack" items={project.TechStack || []} onChange={(v) => set('TechStack', v)} />
-          <TagInput label="Features" items={project.Features || []} onChange={(v) => set('Features', v)} />
-        </div>
-      )}
     </div>
   );
 }
@@ -236,6 +256,7 @@ export default function ProjectsAdmin() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [showModal, setShowModal] = useState(false);
+  const [editingProject, setEditingProject] = useState(null); // { item, idx }
 
   useEffect(() => {
     getProjects().then((list) => {
@@ -279,11 +300,18 @@ export default function ProjectsAdmin() {
     await setProjects(updated).catch((err) => alert('Auto-save failed: ' + err.message));
   };
 
+  const saveEdit = async (updated) => {
+    const newArr = projects.map((x, i) => i === editingProject.idx ? updated : x);
+    setProjectsState(newArr);
+    await setProjects(newArr).catch((err) => alert('Auto-save failed: ' + err.message));
+  };
+
   if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="w-8 h-8 animate-spin text-[#6366f1]" /></div>;
 
   return (
     <>
       {showModal && <AddProjectModal onClose={() => setShowModal(false)} onAdd={addProject} />}
+      {editingProject && <EditProjectModal project={editingProject.item} onClose={() => setEditingProject(null)} onSave={saveEdit} />}
       <div className="space-y-6 max-w-2xl">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold text-white">Projects <span className="text-gray-500 text-base font-normal">({projects.length})</span></h2>
@@ -307,14 +335,7 @@ export default function ProjectsAdmin() {
                   <ProjectCard
                     project={p}
                     idx={idx}
-                    onChange={(updated) => setProjectsState((arr) => arr.map((x, i) => i === idx ? updated : x))}
-                    onAutoSave={(updated) => {
-                      setProjectsState((arr) => {
-                        const newArr = arr.map((x, i) => i === idx ? updated : x);
-                        setProjects(newArr).catch((err) => alert('Auto-save failed: ' + err.message));
-                        return newArr;
-                      });
-                    }}
+                    onEdit={() => setEditingProject({ item: p, idx })}
                     onDelete={async () => {
                       const result = await Swal.fire({
                         title: 'Delete Project?',
