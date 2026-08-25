@@ -48,3 +48,9 @@ export const setAchievements   = (list) => setDocument('achievements', { list })
 
 export const getCodingChallenges = async () => { const d = await getDocument('codingChallenges'); return d?.list ?? []; };
 export const setCodingChallenges = (list) => setDocument('codingChallenges', { list });
+
+export const getContactSettings  = () => getDocument('contactSettings');
+export const setContactSettings  = (d) => setDocument('contactSettings', d);
+
+export const getSocialLinks      = async () => { const d = await getDocument('socialLinks'); return d?.list ?? []; };
+export const setSocialLinks      = (list) => setDocument('socialLinks', { list });

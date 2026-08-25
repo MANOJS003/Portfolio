@@ -5,6 +5,7 @@ import { Plus, Trash2, Save, Upload, Loader2, FileText, GripHorizontal } from 'l
 import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, horizontalListSortingStrategy, arrayMove, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { useUnsavedChanges } from '../UnsavedChangesContext';
 
 function SortableBadge({ id, value, onChange, onRemove }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
@@ -125,6 +126,7 @@ export default function PersonalInfoAdmin() {
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saved, setSaved] = useState(false);
+  const { markDirty, markClean } = useUnsavedChanges();
 
   useEffect(() => {
     getPersonalInfo().then((d) => {
@@ -137,6 +139,7 @@ export default function PersonalInfoAdmin() {
     setSaving(true);
     try {
       await setPersonalInfo(info);
+      markClean();
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch (err) {
@@ -146,19 +149,19 @@ export default function PersonalInfoAdmin() {
     }
   };
 
-  const updateField = (field, value) => setInfo((p) => ({ ...p, [field]: value }));
-  const updateSocial = (key, value) => setInfo((p) => ({ ...p, socialLinks: { ...p.socialLinks, [key]: value } }));
-  const updateArray = (field, idx, value) => setInfo((p) => {
+  const updateField = (field, value) => { markDirty(); setInfo((p) => ({ ...p, [field]: value })); };
+  const updateSocial = (key, value) => { markDirty(); setInfo((p) => ({ ...p, socialLinks: { ...p.socialLinks, [key]: value } })); };
+  const updateArray = (field, idx, value) => { markDirty(); setInfo((p) => {
     const arr = [...(p[field] || [])];
     arr[idx] = value;
     return { ...p, [field]: arr };
-  });
-  const addArrayItem = (field) => setInfo((p) => ({ ...p, [field]: [...(p[field] || []), ''] }));
-  const removeArrayItem = (field, idx) => setInfo((p) => {
+  }); };
+  const addArrayItem = (field) => { markDirty(); setInfo((p) => ({ ...p, [field]: [...(p[field] || []), ''] })); };
+  const removeArrayItem = (field, idx) => { markDirty(); setInfo((p) => {
     const arr = [...(p[field] || [])];
     arr.splice(idx, 1);
     return { ...p, [field]: arr };
-  });
+  }); };
 
   if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="w-8 h-8 animate-spin text-[#6366f1]" /></div>;
 

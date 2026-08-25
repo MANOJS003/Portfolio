@@ -7,6 +7,7 @@ import {
   getCertificates,
   getAchievements,
   getCodingChallenges,
+  getSocialLinks,
 } from '../utils/firestoreService';
 
 /** Generic hook to fetch one Firestore section */
@@ -31,3 +32,4 @@ export const useExperiences    = () => useFirestoreData(getExperiences, []);
 export const useCertificates   = () => useFirestoreData(getCertificates, []);
 export const useAchievements   = () => useFirestoreData(getAchievements, []);
 export const useCodingChallenges = () => useFirestoreData(getCodingChallenges, []);
+export const useSocialLinks    = () => useFirestoreData(getSocialLinks, []);

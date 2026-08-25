@@ -3,18 +3,20 @@ import { signOut } from 'firebase/auth';
 import { auth } from '../firebase';
 import {
   LayoutDashboard, User, Code2, Briefcase, Award, Trophy, FolderGit2,
-  LogOut, Menu, X, ChevronRight, ExternalLink, MessageCircle
+  LogOut, Menu, X, ChevronRight, ExternalLink, MessageCircle, Settings, Share2
 } from 'lucide-react';
 
 const NAV_ITEMS = [
-  { key: 'personal',    label: 'Personal Info',      icon: User },
-  { key: 'skills',      label: 'Skills',             icon: Code2 },
-  { key: 'projects',    label: 'Projects',           icon: FolderGit2 },
-  { key: 'experiences', label: 'Experiences',        icon: Briefcase },
-  { key: 'certificates',label: 'Certificates',       icon: Award },
-  { key: 'achievements',label: 'Achievement Badges', icon: Trophy },
-  { key: 'coding',      label: 'Coding Challenges',  icon: LayoutDashboard },
-  { key: 'comments',    label: 'Comments',           icon: MessageCircle },
+  { key: 'personal',        label: 'Personal Info',      icon: User },
+  { key: 'skills',          label: 'Skills',             icon: Code2 },
+  { key: 'projects',        label: 'Projects',           icon: FolderGit2 },
+  { key: 'experiences',     label: 'Experiences',        icon: Briefcase },
+  { key: 'certificates',    label: 'Certificates',       icon: Award },
+  { key: 'achievements',    label: 'Achievement Badges', icon: Trophy },
+  { key: 'coding',          label: 'Coding Challenges',  icon: LayoutDashboard },
+  { key: 'comments',        label: 'Comments',           icon: MessageCircle },
+  { key: 'contactSettings', label: 'Contact Settings',   icon: Settings },
+  { key: 'socialLinks',     label: 'Social Links',       icon: Share2 },
 ];
 
 export default function AdminLayout({ section, setSection }) {

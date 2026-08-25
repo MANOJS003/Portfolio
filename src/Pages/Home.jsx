@@ -215,7 +215,7 @@ const Home = () => {
           <div className="flex flex-col lg:flex-row items-center justify-center h-screen md:justify-between gap-0 sm:gap-12 lg:gap-20">
             {/* Left Column */}
             <div
-              className="h-auto py-10 flex items-center justify-center w-full max-w-4xl mx-auto"
+              className="h-auto py-10 flex items-center justify-start w-full max-w-4xl mr-auto aos-init aos-animate"
               data-aos="fade-right"
               data-aos-delay="200"
             >

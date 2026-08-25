@@ -6,6 +6,9 @@ import Komentar from "../components/Commentar";
 import Swal from "sweetalert2";
 import AOS from "aos";
 import "aos/dist/aos.css";
+import { getContactSettings } from "../utils/firestoreService";
+
+const DEFAULT_RECIPIENT = "manojamutha1000@gmail.com";
 
 const ContactPage = () => {
   const [formData, setFormData] = useState({
@@ -14,6 +17,13 @@ const ContactPage = () => {
     message: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [recipientEmail, setRecipientEmail] = useState(DEFAULT_RECIPIENT);
+
+  useEffect(() => {
+    getContactSettings().then((data) => {
+      if (data?.recipientEmail) setRecipientEmail(data.recipientEmail);
+    }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     AOS.init({
@@ -131,7 +141,7 @@ const ContactPage = () => {
             </div>
 
             <form 
-              action="https://formsubmit.co/manojamutha1000@gmail.com"
+              action={`https://formsubmit.co/${recipientEmail}`}
               method="POST"
               onSubmit={handleSubmit}
               className="space-y-6"
