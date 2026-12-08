@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../firebase';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import AdminLogin from './AdminLogin';
 import AdminLayout from './AdminLayout';
 import { UnsavedChangesProvider, useUnsavedChanges } from './UnsavedChangesContext';
@@ -103,7 +103,6 @@ function AdminDashboard() {
 // ── Root ──────────────────────────────────────────────────────────────────────
 export default function AdminApp() {
   const [user, setUser] = useState(undefined);
-  const location = useLocation();
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => setUser(u));

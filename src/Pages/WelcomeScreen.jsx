@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Code2, Github, Globe, User } from "lucide-react";
-import AOS from "aos";
-import "aos/dist/aos.css";
 
 const TypewriterEffect = ({ text }) => {
   const [displayText, setDisplayText] = useState("");
@@ -31,8 +29,8 @@ const TypewriterEffect = ({ text }) => {
 
 const BackgroundEffect = () => (
   <div className="absolute inset-0 overflow-hidden">
-    <div className="absolute inset-0 bg-gradient-to-r from-indigo-600/20 to-purple-600/20 blur-3xl animate-pulse" />
-    <div className="absolute inset-0 bg-gradient-to-tr from-indigo-600/10 via-transparent to-purple-600/10 blur-2xl animate-float" />
+    <div className="absolute inset-0 bg-gradient-to-r from-indigo-600/20 to-purple-600/20 animate-pulse" />
+    <div className="absolute inset-0 bg-gradient-to-tr from-indigo-600/10 via-transparent to-purple-600/10 animate-float" />
   </div>
 );
 
@@ -49,20 +47,18 @@ const WelcomeScreen = ({ onLoadingComplete }) => {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    AOS.init({
-      duration: 1500,
-      once: false,
-      mirror: false,
-    });
-
+    let exitTimer;
     const timer = setTimeout(() => {
       setIsLoading(false);
-      setTimeout(() => {
+      exitTimer = setTimeout(() => {
         onLoadingComplete?.();
       }, 800);
     }, 3000);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(exitTimer);
+    };
   }, [onLoadingComplete]);
 
   const containerVariants = {

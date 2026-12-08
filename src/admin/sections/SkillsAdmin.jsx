@@ -218,12 +218,6 @@ export default function SkillsAdmin() {
     }
   };
 
-  const update = (idx, field, value) => setSkillsState((p) => {
-    const arr = [...p];
-    arr[idx] = { ...arr[idx], [field]: value };
-    return arr;
-  });
-
   const addSkill = async (newSkill) => {
     const updated = [...skills, newSkill];
     setSkillsState(updated);
@@ -254,22 +248,6 @@ export default function SkillsAdmin() {
       await setSkills(updated);
       deleteFileByUrl(skill.icon).catch(() => {});
       Swal.fire({ title: 'Deleted!', icon: 'success', timer: 1200, showConfirmButton: false, background: '#0f0f1a', color: '#fff' });
-    }
-  };
-
-  const uploadIcon = async (idx, file) => {
-    try {
-      const oldUrl = skills[idx]?.icon;
-      const path = buildStoragePath('skills', file.name);
-      const url = await uploadFile(file, path);
-      if (oldUrl) deleteFileByUrl(oldUrl).catch(() => {});
-      setSkillsState((prev) => {
-        const updated = prev.map((s, i) => i === idx ? { ...s, icon: url } : s);
-        setSkills(updated).catch((err) => alert('Auto-save failed: ' + err.message));
-        return updated;
-      });
-    } catch (err) {
-      alert('Upload failed: ' + err.message);
     }
   };
 

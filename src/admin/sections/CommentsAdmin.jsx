@@ -3,7 +3,7 @@ import { db } from '../../firebase';
 import {
   collection, onSnapshot, query, orderBy, deleteDoc, doc,
 } from 'firebase/firestore';
-import { Trash2, MessageCircle, UserCircle2, Loader2, Search, RefreshCw } from 'lucide-react';
+import { Trash2, MessageCircle, UserCircle2, Loader2, Search } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 const formatDate = (timestamp) => {

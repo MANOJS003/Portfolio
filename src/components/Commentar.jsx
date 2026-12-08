@@ -1,11 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback, memo } from 'react';
 import { db } from '../firebase';
-import { addDoc, collection, onSnapshot, query, orderBy, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, onSnapshot, query, orderBy, limit, serverTimestamp } from 'firebase/firestore';
 import { MessageCircle, UserCircle2, Loader2, AlertCircle, Send } from 'lucide-react';
-import AOS from "aos";
-import "aos/dist/aos.css";
 
-const Comment = memo(({ comment, formatDate, index }) => (
+const Comment = memo(({ comment, formatDate }) => (
     <div className="px-4 pt-4 pb-2 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all group hover:shadow-lg hover:-translate-y-0.5">
         <div className="flex items-start gap-3">
             <div className="p-2 rounded-full bg-indigo-500/20 text-indigo-400 group-hover:bg-indigo-500/30 transition-colors">
@@ -24,7 +22,7 @@ const Comment = memo(({ comment, formatDate, index }) => (
     </div>
 ));
 
-const CommentForm = memo(({ onSubmit, isSubmitting, error }) => {
+const CommentForm = memo(({ onSubmit, isSubmitting }) => {
     const [newComment, setNewComment] = useState('');
     const [userName, setUserName] = useState('');
     const [nickName, setNickName] = useState('');
@@ -122,16 +120,8 @@ const Komentar = () => {
     const [error, setError] = useState('');
 
     useEffect(() => {
-        // Initialize AOS
-        AOS.init({
-            once: false,
-            duration: 1000,
-        });
-    }, []);
-
-    useEffect(() => {
         const commentsRef = collection(db, 'portfolio-comments');
-        const q = query(commentsRef, orderBy('createdAt', 'desc'));
+        const q = query(commentsRef, orderBy('createdAt', 'desc'), limit(100));
         
         return onSnapshot(q, (querySnapshot) => {
             const commentsData = querySnapshot.docs.map((doc) => ({
@@ -139,6 +129,8 @@ const Komentar = () => {
                 ...doc.data(),
             }));
             setComments(commentsData);
+        }, (err) => {
+            console.error('Comments listener error:', err);
         });
     }, []);
 
@@ -156,9 +148,7 @@ const Komentar = () => {
                 nickName: nickName || null,
                 createdAt: serverTimestamp(),
             };
-            console.log('Attempting to add comment:', commentData);
             await addDoc(commentsRef, commentData);
-            console.log('Comment added successfully');
         } catch (error) {
             console.error('Detailed error:', error);
             setError(`Failed to post comment: ${error.message}`);
@@ -169,7 +159,7 @@ const Komentar = () => {
 
     const formatDate = useCallback((timestamp) => {
         if (!timestamp) return '';
-        const date = timestamp.toDate();
+        const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
         const now = new Date();
         const diffMinutes = Math.floor((now - date) / (1000 * 60));
         const diffHours = Math.floor(diffMinutes / 60);
@@ -188,7 +178,7 @@ const Komentar = () => {
     }, []);
 
     return (
-        <div className="w-full bg-gradient-to-b from-white/10 to-white/5 rounded-2xl overflow-hidden backdrop-blur-xl shadow-xl" data-aos="fade-up" data-aos-duration="1000">
+        <div className="w-full bg-gradient-to-b from-white/10 to-white/5 rounded-2xl overflow-hidden shadow-xl" data-aos="fade-up" data-aos-duration="1000">
         <div className="p-6 border-b border-white/10" data-aos="fade-down" data-aos-duration="800">
             <div className="flex items-center gap-3">
                 <div className="p-2 rounded-xl bg-indigo-500/20">
@@ -208,7 +198,7 @@ const Komentar = () => {
             )}
             
             <div >
-                <CommentForm onSubmit={handleCommentSubmit} isSubmitting={isSubmitting} error={error} />
+                <CommentForm onSubmit={handleCommentSubmit} isSubmitting={isSubmitting} />
             </div>
 
             <div className="space-y-4 h-[300px] overflow-y-auto custom-scrollbar" data-aos="fade-up" data-aos-delay="200">
@@ -218,12 +208,11 @@ const Komentar = () => {
                         <p className="text-gray-400">No comments yet. Start the conversation!</p>
                     </div>
                 ) : (
-                    comments.map((comment, index) => (
+                    comments.map((comment) => (
                         <Comment 
                             key={comment.id} 
                             comment={comment} 
                             formatDate={formatDate}
-                            index={index}
                         />
                     ))
                 )}

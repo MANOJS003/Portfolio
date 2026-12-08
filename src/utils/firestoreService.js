@@ -4,27 +4,39 @@ import {
   getDoc,
   setDoc,
   updateDoc,
-  collection,
-  getDocs,
 } from 'firebase/firestore';
 
 const PORTFOLIO_COL = 'portfolio';
 
 // ─── Generic helpers ───────────────────────────────────────────────────────────
-export const getDocument = async (docId) => {
-  const ref = doc(db, PORTFOLIO_COL, docId);
-  const snap = await getDoc(ref);
-  return snap.exists() ? snap.data() : null;
+// Cached per docId so components sharing a section don't refetch; writes invalidate.
+const readCache = new Map();
+
+export const getDocument = (docId) => {
+  if (!readCache.has(docId)) {
+    const promise = getDoc(doc(db, PORTFOLIO_COL, docId))
+      .then((snap) => (snap.exists() ? snap.data() : null))
+      .catch((err) => {
+        readCache.delete(docId);
+        throw err;
+      });
+    readCache.set(docId, promise);
+  }
+  return readCache.get(docId);
 };
 
 export const setDocument = async (docId, data) => {
+  readCache.delete(docId);
   const ref = doc(db, PORTFOLIO_COL, docId);
   await setDoc(ref, data, { merge: true });
+  readCache.delete(docId);
 };
 
 export const updateDocument = async (docId, data) => {
+  readCache.delete(docId);
   const ref = doc(db, PORTFOLIO_COL, docId);
   await updateDoc(ref, data);
+  readCache.delete(docId);
 };
 
 // ─── Per-section helpers ───────────────────────────────────────────────────────

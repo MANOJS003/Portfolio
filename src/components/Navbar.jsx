@@ -1,7 +1,9 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect } from "react";
 import { Menu, X } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { usePersonalInfo } from "../hooks/usePortfolioData";
+
+const SECTION_IDS = ['home', 'about', 'portfolio', 'achievement', 'contact'];
 
 const Navbar = ({ scrollToSection }) => {
     const [isOpen, setIsOpen] = useState(false);
@@ -11,18 +13,20 @@ const Navbar = ({ scrollToSection }) => {
     const { data: personalInfo } = usePersonalInfo();
     const navbarName = personalInfo?.navbarName || 'Manoj S';
     
-    // Update active section based on scroll position
+    // Update active section and scrolled state (one rAF-throttled listener)
     useEffect(() => {
-        const handleScroll = () => {
-            const sections = ['home', 'about', 'portfolio', 'achievement', 'contact'];
+        let frame = 0;
+        const update = () => {
+            frame = 0;
+            setScrolled(window.scrollY > 20);
             const scrollPosition = window.scrollY + 100;
-            
-            for (const section of sections) {
+
+            for (const section of SECTION_IDS) {
                 const element = document.getElementById(section);
                 if (element) {
                     const offsetTop = element.offsetTop;
                     const offsetHeight = element.offsetHeight;
-                    
+
                     if (scrollPosition >= offsetTop && scrollPosition < offsetTop + offsetHeight) {
                         setActiveSection(section);
                         break;
@@ -30,13 +34,16 @@ const Navbar = ({ scrollToSection }) => {
                 }
             }
         };
-        
-        window.addEventListener('scroll', handleScroll);
-        // Initial check
-        handleScroll();
-        
+        const handleScroll = () => {
+            if (!frame) frame = requestAnimationFrame(update);
+        };
+
+        window.addEventListener('scroll', handleScroll, { passive: true });
+        update();
+
         return () => {
             window.removeEventListener('scroll', handleScroll);
+            if (frame) cancelAnimationFrame(frame);
         };
     }, []);
     
@@ -48,23 +55,12 @@ const Navbar = ({ scrollToSection }) => {
         { id: "contact", label: "Contact" },
     ];
 
-    // Update scroll state
-    useEffect(() => {
-        const handleScroll = () => {
-            setScrolled(window.scrollY > 20);
-        };
-        
-        window.addEventListener("scroll", handleScroll);
-        return () => window.removeEventListener("scroll", handleScroll);
-    }, []);
-
     // Handle body overflow when mobile menu is open
     useEffect(() => {
-        if (isOpen) {
-            document.body.style.overflow = 'hidden';
-        } else {
-            document.body.style.overflow = 'unset';
-        }
+        document.body.style.overflow = isOpen ? 'hidden' : '';
+        return () => {
+            document.body.style.overflow = '';
+        };
     }, [isOpen]);
 
     // Close mobile menu when location changes
@@ -77,7 +73,7 @@ const Navbar = ({ scrollToSection }) => {
             isOpen
                 ? "bg-[#030014] opacity-100"
                 : scrolled
-                ? "bg-[#030014]/50 backdrop-blur-xl"
+                ? "bg-[#030014]/80 backdrop-blur-md"
                 : "bg-transparent"
         }`}>
             <div className="mx-auto px-4 sm:px-6 lg:px-[11%]">

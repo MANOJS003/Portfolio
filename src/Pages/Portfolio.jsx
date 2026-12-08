@@ -1,16 +1,13 @@
-import React, { useEffect, useState, useCallback, useMemo } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import PropTypes from "prop-types";
 import { useTheme } from "@mui/material/styles";
 import AppBar from "@mui/material/AppBar";
 import Tabs from "@mui/material/Tabs";
 import Tab from "@mui/material/Tab";
-import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
 import CardProject from "../components/CardProject";
 import TechStackIcon from "../components/TechStackIcon";
-import AOS from "aos";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import "aos/dist/aos.css";
 import Certificate from "../components/Certificate";
 import { useExperiences, useSkills, useCertificates, useProjects } from "../hooks/usePortfolioData";
 import { Code, Award, Boxes, Briefcase } from "lucide-react";
@@ -101,10 +98,18 @@ function a11yProps(index) {
 
 // Experiences and skills are now loaded from Firestore
 
+// Map query tab names to indices
+const tabIndexByName = {
+  projects: 0,
+  certificates: 1,
+  tech: 2,
+  experience: 3,
+};
+const tabNameByIndex = ['projects', 'certificates', 'tech', 'experience'];
+
 export default function FullWidthTabs() {
   const theme = useTheme();
   const [value, setValue] = useState(0);
-  const [projects, setProjects] = useState([]);
   const isMdUp = useMediaQuery(theme.breakpoints.up('md'));
 
   // Firestore data hooks
@@ -119,14 +124,6 @@ export default function FullWidthTabs() {
   const certificatesData = { certificates: certsData || [] };
   // Build experiences array
   const experiences = experiencesData || [];
-  // Map query tab names to indices
-  const tabIndexByName = {
-    projects: 0,
-    certificates: 1,
-    tech: 2,
-    experience: 3,
-  };
-  const tabNameByIndex = ['projects', 'certificates', 'tech', 'experience'];
   // Helpers for Experience date formatting and tenure
   const formatDate = (iso) => {
     if (!iso) return null;
@@ -177,7 +174,7 @@ export default function FullWidthTabs() {
     return parts.join(' ');
   };
   
-  const projectsWithIds = useMemo(() => {
+  const projects = useMemo(() => {
     const list = Array.isArray(projectsData) ? projectsData : (projectsData?.projects || []);
     return list.map((proj, idx) => ({
       ...proj,
@@ -185,20 +182,12 @@ export default function FullWidthTabs() {
     }));
   }, [projectsData]);
 
-  useEffect(() => {
-    setProjects(projectsWithIds);
-  }, [projectsWithIds]);
   const [showAllProjects, setShowAllProjects] = useState(false);
   const [showAllCertificates, setShowAllCertificates] = useState(false);
-  const isMobile = window.innerWidth < 768;
   const initialItems = 3;
   const initialProjects = 2;
 
   useEffect(() => {
-    // Initialize AOS once
-    AOS.init({
-      once: false,
-    });
     // On mount, read ?tab= from URL and set the initial tab
     try {
       const params = new URLSearchParams(window.location.search);
@@ -232,7 +221,7 @@ export default function FullWidthTabs() {
         window.removeEventListener('popstate', onPop);
         window.removeEventListener('portfolio-tab-change', onCustom);
       };
-    } catch (e) {
+    } catch {
       // ignore if not available
     }
   }, []);
@@ -246,7 +235,7 @@ export default function FullWidthTabs() {
       url.searchParams.set('tab', name);
       url.hash = 'Portfolio';
       window.history.replaceState({}, '', url.toString());
-    } catch (e) {
+    } catch {
       // ignore URL errors in non-browser envs
     }
   };
@@ -301,7 +290,6 @@ export default function FullWidthTabs() {
               right: 0,
               bottom: 0,
               background: "linear-gradient(180deg, rgba(139, 92, 246, 0.03) 0%, rgba(59, 130, 246, 0.03) 100%)",
-              backdropFilter: "blur(10px)",
               zIndex: 0,
             },
           }}
@@ -357,7 +345,7 @@ export default function FullWidthTabs() {
             <Tab
               icon={<Award className="mb-2 w-5 h-5 transition-all duration-300" />}
               label="Certificates"
-              // {...a11yProps(1)}
+              {...a11yProps(1)}
             />
             <Tab
               icon={<Boxes className="mb-2 w-5 h-5 transition-all duration-300" />}
@@ -412,7 +400,7 @@ export default function FullWidthTabs() {
               <div className="grid grid-cols-1 md:grid-cols-3 md:gap-5 gap-4">
                 {(showAllCertificates ? certificatesData.certificates : certificatesData.certificates.slice(0, initialItems)).map((certificate, index) => (
                   <div
-                    key={certificate.id}
+                    key={certificate.id ?? index}
                     data-aos={index % 3 === 0 ? "fade-up-right" : index % 3 === 1 ? "fade-up" : "fade-up-left"}
                     data-aos-duration={index % 3 === 0 ? "1000" : index % 3 === 1 ? "1200" : "1000"}
                   >
@@ -459,11 +447,11 @@ export default function FullWidthTabs() {
                     data-aos-duration={index % 3 === 0 ? "1000" : index % 3 === 1 ? "1200" : "1000"}
                     className="group relative w-full h-full flex flex-col"
                   >
-                    <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-slate-900/90 to-slate-800/90 backdrop-blur-lg border border-white/10 shadow-2xl transition-all duration-300 hover:shadow-purple-500/20 h-full flex flex-col">
+                    <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-slate-900/90 to-slate-800/90 border border-white/10 shadow-2xl transition-all duration-300 hover:shadow-purple-500/20 h-full flex flex-col">
                       <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 via-purple-500/10 to-pink-500/10 opacity-50 group-hover:opacity-70 transition-opacity duration-300" />
                       <div className="relative p-5 z-10 h-full flex flex-col">
                         <div className="relative overflow-hidden rounded-lg h-64 w-full mb-4 flex items-center justify-center bg-white/5">
-                          <img src={exp.icon} alt={exp.company} className="h-full w-auto max-h-full object-contain" />
+                          <img src={exp.icon} alt={exp.company} loading="lazy" decoding="async" className="h-full w-auto max-h-full object-contain" />
                         </div>
                         <div className="mt-4 space-y-3 flex-1 flex flex-col items-center text-center">
                           <h3 className="text-xl font-semibold bg-gradient-to-r from-blue-200 via-purple-200 to-pink-200 bg-clip-text text-transparent">

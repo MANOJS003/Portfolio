@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { getExperiences, setExperiences } from '../../utils/firestoreService';
 import { uploadFile, buildStoragePath, deleteFileByUrl } from '../../utils/storageService';
-import { Plus, Trash2, Save, Upload, Loader2, ChevronDown, ChevronUp, X, Briefcase, Pencil } from 'lucide-react';
+import { Plus, Trash2, Save, Upload, Loader2, X, Briefcase, Pencil } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable';
@@ -294,15 +294,5 @@ export default function ExperiencesAdmin() {
       </DndContext>
     </div>
     </>
-  );
-}
-
-function Field({ label, value, onChange }) {
-  return (
-    <div>
-      <label className="block text-xs text-gray-500 mb-1">{label}</label>
-      <input value={value} onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-[#6366f1] transition" />
-    </div>
   );
 }

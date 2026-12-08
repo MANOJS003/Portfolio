@@ -1,14 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import PropTypes from "prop-types";
 import { useTheme } from "@mui/material/styles";
 import AppBar from "@mui/material/AppBar";
 import Tabs from "@mui/material/Tabs";
 import Tab from "@mui/material/Tab";
-import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
-import AOS from "aos";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import "aos/dist/aos.css";
 import { Trophy, Award, Target } from "lucide-react";
 import { useAchievements, useCodingChallenges } from "../hooks/usePortfolioData";
 
@@ -110,12 +107,6 @@ export default function Achievement() {
   const codingChallengesData = { codingChallenges: codingList || [] };
   const achievementBadgesData = { achievementBadges: achievementList || [] };
 
-  useEffect(() => {
-    AOS.init({
-      once: false,
-    });
-  }, []);
-
   const handleChange = (event, newValue) => {
     setValue(newValue);
     setShowAll(false);
@@ -181,7 +172,6 @@ export default function Achievement() {
               right: 0,
               bottom: 0,
               background: "linear-gradient(180deg, rgba(139, 92, 246, 0.03) 0%, rgba(59, 130, 246, 0.03) 100%)",
-              backdropFilter: "blur(10px)",
               zIndex: 0,
             },
           }}
@@ -254,12 +244,12 @@ export default function Achievement() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {filteredAchievements.map((achievement, achIndex) => (
                   <div
-                    key={achievement.id}
+                    key={achievement.id ?? achIndex}
                     data-aos={achIndex % 3 === 0 ? "fade-up-right" : achIndex % 3 === 1 ? "fade-up" : "fade-up-left"}
                     data-aos-duration={achIndex % 3 === 0 ? "1000" : achIndex % 3 === 1 ? "1200" : "1000"}
                   >
                     <article className="group relative w-full h-full flex flex-col min-h-[400px]">
-                      <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-slate-900/90 to-slate-800/90 backdrop-blur-lg border border-white/10 shadow-2xl transition-all duration-300 hover:shadow-purple-500/20 h-full flex flex-col">
+                      <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-slate-900/90 to-slate-800/90 border border-white/10 shadow-2xl transition-all duration-300 hover:shadow-purple-500/20 h-full flex flex-col">
                         <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 via-purple-500/10 to-pink-500/10 opacity-50 group-hover:opacity-70 transition-opacity duration-300" />
                         <div className="relative z-10 h-full flex flex-col">
                           {achievement.ImgSertif ? (
@@ -269,6 +259,8 @@ export default function Achievement() {
                                 src={achievement.ImgSertif}
                                 alt={`Certificate ${achievement.id}`}
                                 className="h-full w-full object-cover"
+                                loading="lazy"
+                                decoding="async"
                                 onError={(e) => { console.error('Failed to load certificate image:', e.target.src); e.target.style.display = 'none'; }}
                               />
                             </div>
@@ -276,7 +268,7 @@ export default function Achievement() {
                             // Standard achievement card
                             <>
                               <div className="relative overflow-hidden rounded-lg h-32 w-full mb-4 flex items-center justify-center bg-white/5 p-5">
-                                <img src={achievement.icon} alt={achievement.title} className="h-full w-auto max-h-full object-contain" onError={(e) => { console.error('Failed to load image:', e.target.src); e.target.style.display = 'none'; }} />
+                                <img src={achievement.icon} alt={achievement.title} className="h-full w-auto max-h-full object-contain" loading="lazy" decoding="async" onError={(e) => { console.error('Failed to load image:', e.target.src); e.target.style.display = 'none'; }} />
                               </div>
                               <div className="p-5 flex-1 flex flex-col justify-between">
                                 <div className="space-y-3 flex flex-col items-center text-center">

@@ -153,7 +153,6 @@ export default function CertificatesAdmin() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [uploading, setUploading] = useState({});
   const [showModal, setShowModal] = useState(false);
   const [editingCert, setEditingCert] = useState(null); // { item, idx }
 
@@ -169,30 +168,6 @@ export default function CertificatesAdmin() {
       setTimeout(() => setSaved(false), 2000);
     } catch (err) { alert('Save failed: ' + err.message); }
     finally { setSaving(false); }
-  };
-
-  const update = (idx, field, value) => setCerts((p) => {
-    const arr = [...p];
-    arr[idx] = { ...arr[idx], [field]: value };
-    return arr;
-  });
-
-  const handleUpload = async (idx, file) => {
-    setUploading((p) => ({ ...p, [idx]: true }));
-    try {
-      const oldUrl = certs[idx]?.ImgSertif;
-      const url = await uploadFile(file, buildStoragePath('certificates', file.name));
-      // Delete old image from Cloudinary if it was a Cloudinary URL
-      if (oldUrl) deleteFileByUrl(oldUrl).catch(() => {});
-      setCerts((prev) => {
-        const updated = prev.map((c, i) => i === idx ? { ...c, ImgSertif: url } : c);
-        setCertificates(updated).catch((err) => alert('Auto-save failed: ' + err.message));
-        return updated;
-      });
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
-    } catch (err) { alert('Upload failed: ' + err.message); }
-    finally { setUploading((p) => ({ ...p, [idx]: false })); }
   };
 
   const addCert = async (cert) => {

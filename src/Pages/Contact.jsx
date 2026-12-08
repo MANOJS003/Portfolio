@@ -1,11 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { Share2, User, Mail, MessageSquare, Send } from "lucide-react";
-import { Link } from "react-router-dom";
 import SocialLinks from "../components/SocialLinks";
 import Komentar from "../components/Commentar";
 import Swal from "sweetalert2";
-import AOS from "aos";
-import "aos/dist/aos.css";
 import { getContactSettings } from "../utils/firestoreService";
 
 const DEFAULT_RECIPIENT = "manojamutha1000@gmail.com";
@@ -25,12 +22,6 @@ const ContactPage = () => {
     }).catch(() => {});
   }, []);
 
-  useEffect(() => {
-    AOS.init({
-      once: false,
-    });
-  }, []);
-
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
@@ -41,6 +32,8 @@ const ContactPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    // Read fields before they get disabled; disabled inputs are skipped by FormData
+    const body = new FormData(e.target);
     setIsSubmitting(true);
 
     Swal.fire({
@@ -53,12 +46,13 @@ const ContactPage = () => {
     });
 
     try {
-      // Get form data
-      const form = e.target;
-      const formData = new FormData(form);
-
-      // Submit form
-      await form.submit();
+      const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(recipientEmail)}`, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body,
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || String(result.success) === 'false') throw new Error(result.message || 'Request failed');
 
       // Show success message
       Swal.fire({
@@ -76,7 +70,7 @@ const ContactPage = () => {
         email: "",
         message: "",
       });
-    } catch (error) {
+    } catch {
       Swal.fire({
         title: 'Error!',
         text: 'Something went wrong. Please try again later.',
@@ -126,7 +120,7 @@ const ContactPage = () => {
           <div
             data-aos="fade-right"
             data-aos-duration="1200"
-            className="bg-white/5 backdrop-blur-xl rounded-3xl shadow-2xl p-5 py-10 sm:p-10 transform transition-all duration-300 hover:shadow-[#6366f1]/10"
+            className="bg-white/5 rounded-3xl shadow-2xl p-5 py-10 sm:p-10 transform transition-all duration-300 hover:shadow-[#6366f1]/10"
           >
             <div className="flex justify-between items-start mb-8">
               <div>
@@ -217,7 +211,7 @@ const ContactPage = () => {
             </div>
           </div>
 
-          <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-3 py-3 md:p-10 md:py-8 shadow-2xl transform transition-all duration-300 hover:shadow-[#6366f1]/10">
+          <div className="bg-white/5 rounded-3xl p-3 py-3 md:p-10 md:py-8 shadow-2xl transform transition-all duration-300 hover:shadow-[#6366f1]/10">
             <Komentar />
           </div>
         </div>

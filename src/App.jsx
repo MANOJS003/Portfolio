@@ -1,5 +1,7 @@
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import AOS from "aos";
+import "aos/dist/aos.css";
 import "./index.css";
 import Home from "./Pages/Home";
 import About from "./Pages/About";
@@ -10,9 +12,21 @@ import Achievement from "./Pages/Achievement";
 import ContactPage from "./Pages/Contact";
 import WelcomeScreen from "./Pages/WelcomeScreen";
 import ProjectDetails from "./Pages/ProjectDetails";
-import AdminApp from "./admin/AdminApp";
+const AdminApp = lazy(() => import("./admin/AdminApp"));
 import { AnimatePresence } from 'framer-motion';
 import { usePersonalInfo } from "./hooks/usePortfolioData";
+import {
+  getSkills,
+  getProjects,
+  getExperiences,
+  getCertificates,
+  getAchievements,
+  getCodingChallenges,
+  getSocialLinks,
+  getContactSettings,
+} from "./utils/firestoreService";
+
+const SECTION_IDS = ['home', 'about', 'portfolio', 'achievement', 'contact'];
 
 // Scroll to top on route change
 const ScrollToTop = () => {
@@ -33,6 +47,13 @@ function PortfolioRoutes() {
   const [showWelcome, setShowWelcome] = useState(true);
   const { data: personalInfo } = usePersonalInfo();
   const ownerName = personalInfo?.name || 'Manoj';
+  const handleWelcomeDone = useCallback(() => setShowWelcome(false), []);
+
+  // Warm the cache while the welcome screen is showing
+  useEffect(() => {
+    [getSkills, getProjects, getExperiences, getCertificates, getAchievements,
+      getCodingChallenges, getSocialLinks, getContactSettings].forEach((fn) => fn().catch(() => {}));
+  }, []);
 
   const scrollToSection = (sectionId) => {
     const element = document.getElementById(sectionId);
@@ -43,28 +64,39 @@ function PortfolioRoutes() {
   };
 
   useEffect(() => {
-    const handleScroll = () => {
-      const sections = ['home', 'about', 'portfolio', 'achievement', 'contact'];
+    let frame = 0;
+    let current = '';
+    const update = () => {
+      frame = 0;
       const scrollPosition = window.scrollY + 100;
-      for (const section of sections) {
+      for (const section of SECTION_IDS) {
         const element = document.getElementById(section);
         if (element) {
           const { offsetTop, offsetHeight } = element;
           if (scrollPosition >= offsetTop && scrollPosition < offsetTop + offsetHeight) {
-            window.history.pushState({}, '', `#${section}`);
+            if (section !== current) {
+              current = section;
+              window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#${section}`);
+            }
             break;
           }
         }
       }
     };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    const handleScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
   }, []);
 
   return (
     <>
       <AnimatePresence mode="wait">
-        {showWelcome && <WelcomeScreen onLoadingComplete={() => setShowWelcome(false)} />}
+        {showWelcome && <WelcomeScreen onLoadingComplete={handleWelcomeDone} />}
       </AnimatePresence>
 
       {!showWelcome && (
@@ -98,13 +130,17 @@ function PortfolioRoutes() {
 }
 
 function App() {
+  useEffect(() => {
+    AOS.init({ once: true, duration: 1000, offset: 20 });
+  }, []);
+
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <div className="min-h-screen w-full bg-[#030014] overflow-auto">
         <ScrollToTop />
         <Routes>
           {/* Admin panel — fully isolated */}
-          <Route path="/admin/*" element={<AdminApp />} />
+          <Route path="/admin/*" element={<Suspense fallback={null}><AdminApp /></Suspense>} />
           {/* Portfolio — all other routes */}
           <Route path="/*" element={<PortfolioRoutes />} />
         </Routes>

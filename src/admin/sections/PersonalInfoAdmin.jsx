@@ -88,7 +88,7 @@ function ImageUploader({ label, currentUrl, storagePath, onUploaded }) {
   );
 }
 
-function ResumeUploader({ currentUrl, onUploaded }) {
+function ResumeUploader({ onUploaded }) {
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress]   = useState(0);
 
@@ -199,7 +199,7 @@ export default function PersonalInfoAdmin() {
                 {info.resumeUrl.startsWith('http') ? 'View current resume' : info.resumeUrl}
               </a>
             )}
-            <ResumeUploader currentUrl={info.resumeUrl} onUploaded={(url) => updateField('resumeUrl', url)} />
+            <ResumeUploader onUploaded={(url) => updateField('resumeUrl', url)} />
           </div>
           <p className="text-xs text-gray-600 mt-1.5">Or paste a direct URL below</p>
           <input value={info.resumeUrl} onChange={(e) => updateField('resumeUrl', e.target.value)}

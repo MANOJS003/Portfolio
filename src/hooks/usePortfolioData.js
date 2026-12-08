@@ -16,10 +16,13 @@ export function useFirestoreData(fetchFn, fallback = null) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
     fetchFn()
-      .then((d) => setData(d ?? fallback))
-      .catch(() => setData(fallback))
-      .finally(() => setLoading(false));
+      .then((d) => { if (!cancelled) setData(d ?? fallback); })
+      .catch(() => { if (!cancelled) setData(fallback); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return { data, loading };

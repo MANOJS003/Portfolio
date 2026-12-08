@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { signInWithPopup } from 'firebase/auth';
 import { auth, googleProvider } from '../firebase';
-import { Shield, ChromeIcon } from 'lucide-react';
+import { Shield } from 'lucide-react';
 
 const ALLOWED_EMAIL = 'manojamutha1000@gmail.com';
 

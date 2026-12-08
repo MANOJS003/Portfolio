@@ -8,6 +8,8 @@ const TechStackIcon = ({ TechStackIcon, Language }) => {
         <img 
           src={TechStackIcon} 
           alt={`${Language} icon`} 
+          loading="lazy"
+          decoding="async"
           className="relative h-16 w-16 md:h-20 md:w-20 transform transition-transform duration-300"
         />
       </div>
